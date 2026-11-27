@@ -134,6 +134,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  const storageCleaner = new StorageCleaner({
+    showToast,
+    onCleanComplete: () => {
+      loadDirectory(currentPath);
+      storageSidebar.render();
+    }
+  });
+
   // --- Load Directory & Update UI ---
   async function loadDirectory(targetPath = '') {
     try {
@@ -388,6 +396,17 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDirectory(currentPath);
     storageSidebar.render();
   });
+
+  // Storage Cleaner Triggers (Top Bar + Sidebar Nav)
+  const openCleanerHandler = (e) => {
+    if (e) e.preventDefault();
+    if (window.innerWidth <= 768) closeSidebar();
+    storageCleaner.open(currentPath);
+  };
+  const btnOpenCleaner = document.getElementById('btn-open-cleaner');
+  const navCleaner = document.getElementById('nav-cleaner');
+  if (btnOpenCleaner) btnOpenCleaner.addEventListener('click', openCleanerHandler);
+  if (navCleaner) navCleaner.addEventListener('click', openCleanerHandler);
 
   // New Folder Creation
   document.getElementById('btn-new-folder').addEventListener('click', async () => {

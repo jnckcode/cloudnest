@@ -32,7 +32,7 @@
 | 📱 **Responsive Design** | Works seamlessly from desktop to mobile with adaptive grid & list views |
 | ⚡ **SBC Optimized** | Minimal memory footprint — runs smoothly on Raspberry Pi, Orange Pi, and similar boards |
 | 🔗 **Shareable Links** | Generate direct download links for any file with one click |
-| 📦 **One-Command Deploy** | Automated `systemd` service setup via `deploy-armbian.sh` |
+| 📦 **One-Command Deploy** | Unified `deploy.sh` manager for Install, GitHub Update, and Clean Uninstall |
 
 ---
 
@@ -69,7 +69,7 @@ cloudnest/
 │   │   └── storageService.js
 │   └── utils/
 │       └── portFinder.js
-├── deploy-armbian.sh        # One-click deployment script
+├── deploy.sh                # Unified Install / Update / Uninstall script
 └── package.json
 ```
 
@@ -110,19 +110,33 @@ Navigate to **http://localhost:3000** in your browser.
 
 ## 🐧 Armbian / Linux Deployment
 
-Deploy CloudNest as a background `systemd` service with a single command.
+Manage CloudNest installation, GitHub updates, and clean removal with a single unified script (`deploy.sh`).
 
 ### Prerequisites
 
 Node.js (v18+) and npm must already be installed — either system-wide or via a version manager (nvm, fnm, n, etc.).
 
-### Standard Deploy
+### Interactive Menu (Recommended)
 
 ```bash
 git clone https://github.com/jnckcode/cloudnest.git
 cd cloudnest
-sudo chmod +x deploy-armbian.sh
-sudo ./deploy-armbian.sh
+sudo chmod +x deploy.sh
+sudo ./deploy.sh
+```
+
+### Direct CLI Mode
+
+```bash
+# Install & register systemd service
+sudo ./deploy.sh install
+
+# Update directly from GitHub (preserves database, .env, and storage)
+sudo ./deploy.sh update
+
+# Complete clean uninstall (use -y to skip confirmation)
+sudo ./deploy.sh uninstall
+sudo ./deploy.sh uninstall -y
 ```
 
 ### Deploy Directly to `/opt`
@@ -132,8 +146,8 @@ If you clone the repo straight into `/opt/cloudnest`, the script will skip the c
 ```bash
 sudo git clone https://github.com/jnckcode/cloudnest.git /opt/cloudnest
 cd /opt/cloudnest
-sudo chmod +x deploy-armbian.sh
-sudo ./deploy-armbian.sh
+sudo chmod +x deploy.sh
+sudo ./deploy.sh install
 ```
 
 ### Using with NVM
@@ -141,17 +155,14 @@ sudo ./deploy-armbian.sh
 When Node.js is managed by nvm, pass your `PATH` through to root:
 
 ```bash
-sudo -E env "PATH=$PATH" ./deploy-armbian.sh
+sudo -E env "PATH=$PATH" ./deploy.sh
 ```
 
-**What the script does:**
+**What `deploy.sh` handles:**
 
-1. Validates that `node` and `npm` are available in PATH
-2. Installs system dependencies (`sqlite3`, `build-essential`)
-3. Copies project to `/opt/cloudnest` (skipped if already there)
-4. Installs production npm dependencies
-5. Creates storage directory at `/var/cloudnest/storage`
-6. Registers and enables a `systemd` service on port `3000`
+- **Install:** Validates `node`/`npm`, installs `sqlite3`/`build-essential`/`git`, copies to `/opt/cloudnest`, installs production dependencies, creates `/var/cloudnest/storage`, and enables `cloudnest.service` on port `3000`.
+- **Update:** Stops `cloudnest.service`, fetches & resets cleanly to `origin/main` (auto-attaching `.git` if missing, while preserving `cloudnest.db*`, `.env`, and storage), updates npm dependencies, and restarts the service.
+- **Uninstall:** Stops/disables `cloudnest.service`, kills lingering Node processes, and removes `/opt/cloudnest`, `/var/cloudnest`, local databases, `.env`, and temp directories without leftovers.
 
 ```bash
 # Manage the service
@@ -159,17 +170,6 @@ sudo systemctl status cloudnest
 sudo systemctl restart cloudnest
 sudo journalctl -u cloudnest -f    # Live logs
 ```
-
-### 🗑️ Complete Uninstallation
-
-To completely and cleanly remove CloudNest (service, app files, node modules, database, env, and all storage data without leftover traces):
-
-```bash
-sudo chmod +x uninstall-armbian.sh
-sudo ./uninstall-armbian.sh
-```
-
-> You can also run `sudo ./uninstall-armbian.sh -y` for non-interactive execution.
 
 ---
 

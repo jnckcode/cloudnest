@@ -63,6 +63,10 @@
           <i class="fa-solid fa-share-nodes"></i>
           <span>Shared Links</span>
         </a>
+        <a href="#" id="nav-cleaner" class="nav-item" data-view="cleaner">
+          <i class="fa-solid fa-broom"></i>
+          <span>Storage Cleaner</span>
+        </a>
       </nav>
 
       <!-- Mounted Storage Devices Section -->
@@ -120,6 +124,9 @@
 
           <button id="btn-refresh" class="btn-icon" title="Refresh List" aria-label="Refresh List">
             <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+          <button id="btn-open-cleaner" class="btn-icon" title="Storage Cleaner" aria-label="Storage Cleaner">
+            <i class="fa-solid fa-broom"></i>
           </button>
           <button id="btn-open-settings" class="btn-icon" title="System Settings" aria-label="System Settings">
             <i class="fa-solid fa-gear"></i>
@@ -381,6 +388,154 @@
     </div>
   </div>
 
+  <!-- Storage Cleaner & Scheduled Custom Clean Modal -->
+  <div id="cleaner-modal" class="modal-backdrop hidden">
+    <div class="modal-dialog cleaner-dialog" role="dialog" aria-modal="true" aria-labelledby="cleaner-modal-title">
+      <div class="modal-header">
+        <h2 id="cleaner-modal-title"><i class="fa-solid fa-broom"></i> Storage Cleaner</h2>
+        <button class="btn-icon close-modal" aria-label="Close Storage Cleaner"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="cleaner-tabs" role="tablist">
+        <button type="button" class="cleaner-tab active" data-tab="scan" role="tab" aria-selected="true">
+          <i class="fa-solid fa-magnifying-glass"></i> Interactive Scan &amp; Clean
+        </button>
+        <button type="button" class="cleaner-tab" data-tab="schedule" role="tab" aria-selected="false">
+          <i class="fa-solid fa-clock-rotate-left"></i> Scheduled Custom Clean
+        </button>
+      </div>
+      <div class="modal-body cleaner-body">
+        <!-- Tab 1: Interactive Scan & Clean -->
+        <div id="cleaner-tab-scan" class="cleaner-tab-panel">
+          <div class="cleaner-controls-card">
+            <div class="cleaner-control-row">
+              <div class="cleaner-field">
+                <label for="cleaner-scan-scope">Scan Scope</label>
+                <select id="cleaner-scan-scope" class="cleaner-select">
+                  <option value="global">Global (All Storage &amp; Temp Chunks)</option>
+                  <option value="path">Specific Folder Path</option>
+                </select>
+              </div>
+              <div class="cleaner-field">
+                <label for="cleaner-scan-age">Minimum Age</label>
+                <select id="cleaner-scan-age" class="cleaner-select">
+                  <option value="0">Any age (All matching)</option>
+                  <option value="1">Older than 1 day</option>
+                  <option value="7">Older than 7 days</option>
+                  <option value="30">Older than 30 days</option>
+                </select>
+              </div>
+            </div>
+            <div id="cleaner-scan-path-row" class="cleaner-path-picker hidden">
+              <input type="text" id="cleaner-scan-path" class="cleaner-input" placeholder="Select folder path..." readonly>
+              <button type="button" id="btn-cleaner-browse-scan" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-folder-open"></i> Browse
+              </button>
+            </div>
+            <div class="cleaner-control-row">
+              <div class="cleaner-field" style="flex: 1;">
+                <label for="cleaner-scan-ext">Custom Extensions (optional)</label>
+                <input type="text" id="cleaner-scan-ext" class="cleaner-input" placeholder="e.g. .tmp, .bak, .iso, .zip">
+              </div>
+              <div class="cleaner-scan-action">
+                <button type="button" id="btn-cleaner-scan" class="btn btn-primary">
+                  <i class="fa-solid fa-radar"></i> Scan Storage
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cleaner-results-section" class="cleaner-results-section hidden">
+            <div class="cleaner-summary-bar">
+              <div class="cleaner-summary-stats">
+                <span id="cleaner-summary-text">0 items found</span>
+              </div>
+              <div class="cleaner-bulk-actions">
+                <button type="button" id="btn-cleaner-select-recommended" class="btn btn-secondary btn-sm">Clean Recommended</button>
+                <button type="button" id="btn-cleaner-keep-all" class="btn btn-secondary btn-sm">Keep All</button>
+              </div>
+            </div>
+            <div id="cleaner-category-filters" class="cleaner-category-filters"></div>
+            <div id="cleaner-items-list" class="cleaner-items-list"></div>
+          </div>
+
+          <div id="cleaner-scan-empty" class="cleaner-empty-hint">
+            <i class="fa-solid fa-sparkles"></i>
+            <p>Choose a scope and click <strong>Scan Storage</strong> to review temporary files, orphaned upload chunks, empty folders, or large files. You decide what to <strong>Clean</strong> or <strong>Keep</strong>.</p>
+          </div>
+        </div>
+
+        <!-- Tab 2: Scheduled Custom Clean -->
+        <div id="cleaner-tab-schedule" class="cleaner-tab-panel hidden">
+          <form id="cleaner-rule-form" class="cleaner-controls-card" novalidate>
+            <div class="settings-section-title" style="margin-bottom: 0.65rem;">Create Scheduled Custom Clean Rule</div>
+            <div class="cleaner-control-row">
+              <div class="cleaner-field">
+                <label for="rule-name">Rule Name</label>
+                <input type="text" id="rule-name" class="cleaner-input" placeholder="e.g. Weekly Temp &amp; Chunk Cleanup">
+              </div>
+              <div class="cleaner-field">
+                <label for="rule-scope">Target Scope</label>
+                <select id="rule-scope" class="cleaner-select">
+                  <option value="global">Global (All Storage)</option>
+                  <option value="path">Specific Folder Path</option>
+                </select>
+              </div>
+            </div>
+            <div id="rule-path-row" class="cleaner-path-picker hidden">
+              <input type="text" id="rule-target-path" class="cleaner-input" placeholder="Select target folder..." readonly>
+              <button type="button" id="btn-rule-browse-path" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-folder-open"></i> Browse
+              </button>
+            </div>
+            <div class="cleaner-checkboxes">
+              <label class="cleaner-check"><input type="checkbox" name="rule-cat" value="temp_logs" checked> Temp &amp; Logs (.tmp, .log, .bak)</label>
+              <label class="cleaner-check"><input type="checkbox" name="rule-cat" value="stale_chunks" checked> Orphaned Upload Chunks</label>
+              <label class="cleaner-check"><input type="checkbox" name="rule-cat" value="empty_dirs"> Empty Folders</label>
+              <label class="cleaner-check"><input type="checkbox" name="rule-cat" value="custom_ext"> Custom Extensions</label>
+            </div>
+            <div class="cleaner-control-row">
+              <div class="cleaner-field">
+                <label for="rule-custom-ext">Custom Extensions</label>
+                <input type="text" id="rule-custom-ext" class="cleaner-input" placeholder="e.g. .part, .old, .cache">
+              </div>
+              <div class="cleaner-field">
+                <label for="rule-min-age">Min File Age (days)</label>
+                <input type="number" id="rule-min-age" class="cleaner-input" value="7" min="0" max="365">
+              </div>
+              <div class="cleaner-field">
+                <label for="rule-interval">Run Every</label>
+                <select id="rule-interval" class="cleaner-select">
+                  <option value="1">1 Hour</option>
+                  <option value="6">6 Hours</option>
+                  <option value="12">12 Hours</option>
+                  <option value="24" selected>24 Hours (Daily)</option>
+                  <option value="168">7 Days (Weekly)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
+              <button type="submit" id="btn-create-rule" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-plus"></i> Add Scheduled Rule
+              </button>
+            </div>
+          </form>
+
+          <div class="settings-section-title" style="margin: 1rem 0 0.5rem;">Active Scheduled Rules</div>
+          <div id="cleaner-rules-list" class="cleaner-rules-list"></div>
+
+          <div class="settings-section-title" style="margin: 1rem 0 0.5rem;">Recent Cleanup History</div>
+          <div id="cleaner-logs-list" class="cleaner-logs-list"></div>
+        </div>
+      </div>
+      <div id="cleaner-footer" class="modal-footer hidden">
+        <button type="button" class="btn btn-secondary close-modal">Close</button>
+        <button type="button" id="btn-cleaner-execute" class="btn btn-danger" disabled>
+          <i class="fa-solid fa-trash-can"></i> <span id="btn-cleaner-execute-label">Clean Selected (0)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script defer src="js/api.js"></script>
   <script defer src="js/components/modalDialog.js"></script>
@@ -389,6 +544,7 @@
   <script defer src="js/components/contextMenu.js"></script>
   <script defer src="js/components/previewModal.js"></script>
   <script defer src="js/components/uploadManager.js"></script>
+  <script defer src="js/components/storageCleaner.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

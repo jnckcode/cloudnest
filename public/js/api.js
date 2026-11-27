@@ -122,6 +122,35 @@ class CloudNestAPI {
     return this.request('/storage/drives');
   }
 
+  // --- Storage Cleaner & Scheduled Clean ---
+  async scanCleaner(payload) {
+    return this.request('/cleaner/scan', { method: 'POST', body: payload });
+  }
+
+  async executeCleaner(payload) {
+    return this.request('/cleaner/execute', { method: 'POST', body: payload });
+  }
+
+  async getCleanerRules() {
+    return this.request('/cleaner/rules');
+  }
+
+  async createCleanerRule(payload) {
+    return this.request('/cleaner/rules', { method: 'POST', body: payload });
+  }
+
+  async updateCleanerRule(id, payload) {
+    return this.request(`/cleaner/rules/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload });
+  }
+
+  async deleteCleanerRule(id) {
+    return this.request(`/cleaner/rules/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  async runCleanerRule(id) {
+    return this.request(`/cleaner/rules/${encodeURIComponent(id)}/run`, { method: 'POST' });
+  }
+
   // --- File Manager CRUD ---
   async listFiles(targetPath = '') {
     const encodedPath = encodeURIComponent(targetPath);

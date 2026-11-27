@@ -22,6 +22,8 @@ const settingsRoutes = require('./routes/settings');
 const fileRoutes = require('./routes/files');
 const uploadRoutes = require('./routes/upload');
 const storageRoutes = require('./routes/storage');
+const cleanerRoutes = require('./routes/cleaner');
+const cleanerService = require('./services/cleanerService');
 
 const app = express();
 
@@ -60,6 +62,7 @@ app.use('/api/files', (req, res, next) => {
 }, fileRoutes);
 app.use('/api/upload', authGuard, uploadRoutes);
 app.use('/api/storage', authGuard, storageRoutes);
+app.use('/api/cleaner', authGuard, cleanerRoutes);
 
 // Fallback index.html for SPA routing
 app.get('*', (req, res) => {
@@ -84,6 +87,9 @@ findAvailablePort(PORT)
   .then(async (actualPort) => {
     // Run automated DB migrations on startup
     await runMigrations();
+
+    // Start background scheduled storage cleaner
+    cleanerService.startScheduler();
 
     app.listen(actualPort, () => {
       console.log(`

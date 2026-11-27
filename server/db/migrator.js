@@ -125,6 +125,41 @@ const MIGRATIONS = [
         }
       }
     }
+  },
+  {
+    version: 5,
+    name: 'v5_cleaner_rules_and_logs',
+    up: async (dbQuery) => {
+      await dbQuery.run(`
+        CREATE TABLE IF NOT EXISTS cleaner_rules (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          scope TEXT NOT NULL DEFAULT 'global',
+          target_path TEXT DEFAULT '',
+          categories TEXT NOT NULL,
+          custom_extensions TEXT DEFAULT '',
+          min_age_days INTEGER NOT NULL DEFAULT 7,
+          interval_hours INTEGER NOT NULL DEFAULT 24,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          last_run_at TIMESTAMP,
+          last_freed_bytes INTEGER DEFAULT 0,
+          last_deleted_count INTEGER DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await dbQuery.run(`
+        CREATE TABLE IF NOT EXISTS cleaner_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          rule_id TEXT,
+          rule_name TEXT NOT NULL,
+          scope TEXT NOT NULL,
+          deleted_count INTEGER NOT NULL DEFAULT 0,
+          freed_bytes INTEGER NOT NULL DEFAULT 0,
+          executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    }
   }
 ];
 
