@@ -34,10 +34,19 @@ class PreviewModal {
     });
   }
 
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   async open(item) {
     this.currentPath = item.path;
     this.filenameLabel.textContent = item.name;
-    this.body.innerHTML = '<div style="color: #fff; padding: 2rem;">Loading media player...</div>';
+    this.body.innerHTML = '<div class="preview-state-msg loading">Loading media player...</div>';
     this.modal.classList.remove('hidden');
 
     const previewUrl = api.getPreviewUrl(item.path);
@@ -47,7 +56,7 @@ class PreviewModal {
 
     // 1. Image Viewer
     if (mime.startsWith('image/')) {
-      this.body.innerHTML = `<img src="${previewUrl}" class="preview-media-element" alt="${item.name}">`;
+      this.body.innerHTML = `<img src="${previewUrl}" class="preview-media-element" alt="${this.escapeHtml(item.name)}" loading="lazy" decoding="async">`;
       return;
     }
 
@@ -65,8 +74,8 @@ class PreviewModal {
     // 3. Audio Player
     if (mime.startsWith('audio/')) {
       this.body.innerHTML = `
-        <div style="padding: 3rem; text-align: center;">
-          <i class="fa-solid fa-music" style="font-size: 4rem; color: #10b981; margin-bottom: 1.5rem;"></i>
+        <div class="preview-audio-wrap">
+          <i class="fa-solid fa-music preview-audio-icon"></i>
           <audio controls autoplay style="width: 100%; max-width: 500px;">
             <source src="${previewUrl}" type="${mime}">
             Your browser does not support HTML5 audio player.
@@ -93,15 +102,15 @@ class PreviewModal {
         const escapedText = codeText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         this.body.innerHTML = `<pre class="preview-code-block"><code>${escapedText}</code></pre>`;
       } catch (err) {
-        this.body.innerHTML = `<div style="color: #f43f5e; padding: 2rem;">Error reading file content: ${err.message}</div>`;
+        this.body.innerHTML = `<div class="preview-state-msg error">Error reading file content: ${err.message}</div>`;
       }
       return;
     }
 
     // Fallback for unsupported binary files
     this.body.innerHTML = `
-      <div style="text-align: center; color: #94a3b8; padding: 3rem;">
-        <i class="fa-solid fa-file-circle-exclamation" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+      <div class="preview-state-msg">
+        <i class="fa-solid fa-file-circle-exclamation preview-fallback-icon"></i>
         <p>Preview not supported for this file type.</p>
         <button class="btn btn-primary" style="margin-top: 1rem;" onclick="window.open('${downloadUrl}', '_blank')">
           Download File

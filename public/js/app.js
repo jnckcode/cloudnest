@@ -22,7 +22,14 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (type === 'error') iconClass = 'fa-triangle-exclamation';
     else if (type === 'warning') iconClass = 'fa-circle-exclamation';
 
-    toast.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${message}</span>`;
+    const icon = document.createElement('i');
+    icon.className = `fa-solid ${iconClass}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const textSpan = document.createElement('span');
+    textSpan.textContent = message;
+
+    toast.appendChild(icon);
+    toast.appendChild(textSpan);
     container.appendChild(toast);
 
     setTimeout(() => {
@@ -134,6 +141,12 @@ document.addEventListener('DOMContentLoaded', () => {
       currentPath = targetPath;
       rawFilesList = data.items || [];
       
+      const searchInputEl = document.getElementById('search-input');
+      const searchClearEl = document.getElementById('search-clear');
+      if (searchInputEl) searchInputEl.value = '';
+      if (searchClearEl) searchClearEl.classList.add('hidden');
+
+      fileGrid.setEmptyState('This folder is empty', 'Drag and drop files here or click "Upload Files" to begin');
       fileGrid.setItems(rawFilesList);
       renderBreadcrumbs(targetPath);
       uploadManager.setTargetPath(targetPath);
@@ -170,12 +183,14 @@ document.addEventListener('DOMContentLoaded', () => {
     parts.forEach((part, index) => {
       cumulative += (index === 0 && targetPath.startsWith('/') ? '/' : (index === 0 ? '' : '/')) + part;
       const isLast = index === parts.length - 1;
+      const safePart = ModalDialog.escapeHtml(part);
+      const safeCum = ModalDialog.escapeHtml(cumulative);
       
       if (isLast) {
-        html += `<span class="breadcrumb-current">${part}</span>`;
+        html += `<span class="breadcrumb-current">${safePart}</span>`;
       } else {
         html += `
-          <button class="breadcrumb-item" data-path="${cumulative}">${part}</button>
+          <button class="breadcrumb-item" data-path="${safeCum}">${safePart}</button>
           <span class="breadcrumb-separator"><i class="fa-solid fa-chevron-right"></i></span>
         `;
       }
@@ -220,9 +235,15 @@ document.addEventListener('DOMContentLoaded', () => {
         previewModal.open(item);
         break;
 
-      case 'download':
-        window.open(api.getDownloadUrl(item.path), '_blank');
+      case 'download': {
+        const link = document.createElement('a');
+        link.href = api.getDownloadUrl(item.path);
+        link.download = item.name || '';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
         break;
+      }
 
       case 'share':
         try {
@@ -265,11 +286,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       case 'copy': {
-        const destination = await ModalDialog.prompt({
+        const destination = await ModalDialog.folderPicker({
           title: `Copy ${item.isDirectory ? 'Folder' : 'File'}`,
-          message: `Copy <strong>${ModalDialog.escapeHtml(item.name)}</strong> to folder path:`,
-          defaultValue: currentPath,
-          placeholder: 'Destination folder relative path (leave blank for root)...',
+          message: `Choose destination folder for <strong>${ModalDialog.escapeHtml(item.name)}</strong>:`,
+          initialPath: currentPath,
+          excludePath: item.isDirectory ? item.path : '',
           icon: 'fa-copy',
           confirmText: 'Copy Here',
           confirmIcon: 'fa-copy'
@@ -277,8 +298,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (destination !== null) {
           try {
-            await api.copyItem(item.path, destination.trim());
-            showToast(`"${item.name}" copied successfully`, 'success');
+            const res = await api.copyItem(item.path, destination);
+            showToast(`Copied as "${res.name || item.name}"`, 'success');
             loadDirectory(currentPath);
           } catch (err) {
             showToast(err.message, 'error');
@@ -288,11 +309,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       case 'move': {
-        const destination = await ModalDialog.prompt({
+        const destination = await ModalDialog.folderPicker({
           title: `Move ${item.isDirectory ? 'Folder' : 'File'}`,
-          message: `Move <strong>${ModalDialog.escapeHtml(item.name)}</strong> to folder path:`,
-          defaultValue: currentPath,
-          placeholder: 'Destination folder relative path (leave blank for root)...',
+          message: `Choose destination folder for <strong>${ModalDialog.escapeHtml(item.name)}</strong>:`,
+          initialPath: currentPath,
+          excludePath: item.isDirectory ? item.path : '',
           icon: 'fa-file-export',
           confirmText: 'Move Here',
           confirmIcon: 'fa-file-export'
@@ -300,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (destination !== null) {
           try {
-            await api.moveItem(item.path, destination.trim());
+            await api.moveItem(item.path, destination);
             showToast(`"${item.name}" moved successfully`, 'success');
             loadDirectory(currentPath);
           } catch (err) {
@@ -413,22 +434,75 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Search Input Real-Time Filter
   const searchInput = document.getElementById('search-input');
-  searchInput.addEventListener('input', (e) => {
-    const query = e.target.value.toLowerCase().trim();
+  const searchClear = document.getElementById('search-clear');
+
+  function applySearchFilter(rawQuery) {
+    const query = rawQuery.toLowerCase().trim();
+    if (searchClear) {
+      searchClear.classList.toggle('hidden', !query);
+    }
     if (!query) {
+      fileGrid.setEmptyState('This folder is empty', 'Drag and drop files here or click "Upload Files" to begin');
       fileGrid.setItems(rawFilesList);
       return;
     }
 
     const filtered = rawFilesList.filter(item => item.name.toLowerCase().includes(query));
+    if (filtered.length === 0) {
+      fileGrid.setEmptyState(`No matches for "${rawQuery.trim()}"`, 'Try a different keyword or clear the search filter');
+    }
     fileGrid.setItems(filtered);
+  }
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', (e) => {
+    const val = e.target.value;
+    if (searchClear) {
+      searchClear.classList.toggle('hidden', !val.trim());
+    }
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => applySearchFilter(val), 120);
+  });
+  if (searchClear) {
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      applySearchFilter('');
+      searchInput.focus();
+    });
+  }
+
+  // Keyboard shortcut: Delete key on selected item when no modal/input is active
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Delete') return;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
+    if (openModal || !loginScreen.classList.contains('hidden')) return;
+    if (fileGrid.selectedItem) {
+      e.preventDefault();
+      handleContextAction('delete', fileGrid.selectedItem);
+    }
   });
 
-  // Modal Closers
+  // Modal Closers (button click, backdrop click, Escape key)
+  function closeStaticModals() {
+    document.querySelectorAll('.modal-backdrop:not(.custom-dialog-backdrop)').forEach(m => m.classList.add('hidden'));
+  }
+
   document.querySelectorAll('.close-modal').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+    btn.addEventListener('click', closeStaticModals);
+  });
+
+  document.querySelectorAll('.modal-backdrop:not(.custom-dialog-backdrop)').forEach(backdrop => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.add('hidden');
     });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.querySelector('.custom-dialog-backdrop')) {
+      closeStaticModals();
+    }
   });
 
   document.getElementById('btn-copy-share').addEventListener('click', () => {
@@ -463,6 +537,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLogin = document.getElementById('btn-login');
 
     loginError.classList.add('hidden');
+    if (!username || !password) {
+      loginError.textContent = 'Username and password are required';
+      loginError.classList.remove('hidden');
+      return;
+    }
+
     btnLogin.disabled = true;
     btnLogin.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing In...';
 
@@ -511,15 +591,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.getElementById('btn-save-settings').addEventListener('click', async () => {
+  document.getElementById('btn-save-settings').addEventListener('click', async function() {
+    this.disabled = true;
+    const originalHtml = this.innerHTML;
+    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
     try {
       const hideRoot = document.getElementById('setting-hide-root').checked;
       await api.updateSettings({ hide_root_storage: hideRoot });
       document.getElementById('settings-modal').classList.add('hidden');
-      showToast('Settings saved successfully');
+      showToast('Settings saved successfully', 'success');
       storageSidebar.render();
     } catch (err) {
       showToast(err.message || 'Failed to save settings', 'error');
+    } finally {
+      this.disabled = false;
+      this.innerHTML = originalHtml;
     }
   });
 
@@ -531,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('change-pw-form').reset();
   });
 
-  document.getElementById('btn-submit-change-pw').addEventListener('click', async () => {
+  document.getElementById('btn-submit-change-pw').addEventListener('click', async function() {
     const currentPw = document.getElementById('pw-current').value;
     const newPw = document.getElementById('pw-new').value;
     const confirmPw = document.getElementById('pw-confirm').value;
@@ -551,13 +637,19 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    this.disabled = true;
+    const originalHtml = this.innerHTML;
+    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating...';
     try {
       await api.changePassword(currentPw, newPw);
       document.getElementById('change-pw-modal').classList.add('hidden');
-      showToast('Password updated successfully');
+      showToast('Password updated successfully', 'success');
     } catch (err) {
       pwError.textContent = err.message || 'Failed to change password';
       pwError.classList.remove('hidden');
+    } finally {
+      this.disabled = false;
+      this.innerHTML = originalHtml;
     }
   });
 

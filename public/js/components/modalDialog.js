@@ -351,6 +351,159 @@ class ModalDialogManager {
     });
   }
 
+  /**
+   * Displays an interactive Folder Picker Modal for Move / Copy destinations
+   * @param {Object} options
+   * @param {string} options.title - Dialog title
+   * @param {string} options.message - Instruction message
+   * @param {string} [options.initialPath=''] - Starting directory path
+   * @param {string} [options.excludePath=''] - Folder path to exclude (cannot move/copy into itself)
+   * @param {string} [options.icon='fa-folder-tree'] - Header icon
+   * @param {string} [options.confirmText='Select Folder'] - Confirm button text
+   * @param {string} [options.confirmIcon='fa-check'] - Confirm button icon
+   * @returns {Promise<string|null>} Resolves with selected destination path or null if cancelled
+   */
+  folderPicker({
+    title = 'Choose Destination',
+    message = 'Select target folder:',
+    initialPath = '',
+    excludePath = '',
+    icon = 'fa-folder-tree',
+    confirmText = 'Select Here',
+    confirmIcon = 'fa-check'
+  } = {}) {
+    return new Promise((resolve) => {
+      this.closeActive(null);
+
+      const container = this.getOrCreateContainer();
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop custom-dialog-backdrop';
+
+      let currentBrowsePath = initialPath || '';
+
+      backdrop.innerHTML = `
+        <div class="modal-dialog custom-dialog-card folder-picker-card" role="dialog" aria-modal="true">
+          <div class="modal-header">
+            <h2><i class="fa-solid ${icon}"></i> ${this.escapeHtml(title)}</h2>
+            <button type="button" class="btn-icon btn-dialog-cancel" aria-label="Close">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="modal-body folder-picker-body">
+            <div class="custom-dialog-message" style="margin-bottom: 0.75rem;">${message}</div>
+            <div class="folder-picker-nav">
+              <button type="button" class="btn btn-secondary btn-sm btn-picker-root" title="Storage Root">
+                <i class="fa-solid fa-house"></i> Root
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm btn-picker-up" title="Parent Folder">
+                <i class="fa-solid fa-arrow-up"></i> Up
+              </button>
+              <div class="folder-picker-path" title="">/</div>
+            </div>
+            <div class="folder-picker-list" role="listbox" aria-label="Folders">
+              <div class="folder-picker-loading">Loading folders...</div>
+            </div>
+          </div>
+          <div class="modal-footer custom-dialog-footer">
+            <button type="button" class="btn btn-secondary btn-dialog-cancel">
+              <span>Cancel</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-dialog-confirm">
+              <i class="fa-solid ${confirmIcon}"></i>
+              <span>${this.escapeHtml(confirmText)}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.appendChild(backdrop);
+
+      const pathLabel = backdrop.querySelector('.folder-picker-path');
+      const listEl = backdrop.querySelector('.folder-picker-list');
+      const rootBtn = backdrop.querySelector('.btn-picker-root');
+      const upBtn = backdrop.querySelector('.btn-picker-up');
+      const confirmBtn = backdrop.querySelector('.btn-dialog-confirm');
+      const cancelBtns = backdrop.querySelectorAll('.btn-dialog-cancel');
+
+      const loadFolder = async (targetPath) => {
+        currentBrowsePath = targetPath || '';
+        const displayPath = currentBrowsePath ? currentBrowsePath : 'Storage Root (/)';
+        pathLabel.textContent = displayPath;
+        pathLabel.title = displayPath;
+        upBtn.disabled = !currentBrowsePath;
+        listEl.innerHTML = '<div class="folder-picker-loading"><i class="fa-solid fa-spinner fa-spin"></i> Loading folders...</div>';
+
+        try {
+          const data = await api.listFiles(currentBrowsePath);
+          const dirs = (data.items || []).filter(item => {
+            if (!item.isDirectory) return false;
+            if (excludePath && (item.path === excludePath || item.path.startsWith(excludePath + '/') || item.path.startsWith(excludePath + '\\'))) {
+              return false;
+            }
+            return true;
+          });
+
+          if (dirs.length === 0) {
+            listEl.innerHTML = '<div class="folder-picker-empty"><i class="fa-regular fa-folder-open"></i> No subfolders here</div>';
+            return;
+          }
+
+          listEl.innerHTML = dirs.map(dir => `
+            <button type="button" class="folder-picker-item" data-path="${this.escapeHtml(dir.path)}">
+              <i class="fa-solid fa-folder"></i>
+              <span>${this.escapeHtml(dir.name)}</span>
+              <i class="fa-solid fa-chevron-right folder-picker-arrow"></i>
+            </button>
+          `).join('');
+
+          listEl.querySelectorAll('.folder-picker-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+              loadFolder(btn.getAttribute('data-path'));
+            });
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div class="folder-picker-empty" style="color: var(--accent-rose);">${this.escapeHtml(err.message || 'Failed to load folders')}</div>`;
+        }
+      };
+
+      const cleanup = (result) => {
+        backdrop.classList.add('dialog-closing');
+        document.removeEventListener('keydown', this.keyHandler);
+        backdrop.addEventListener('animationend', () => backdrop.remove(), { once: true });
+        setTimeout(() => backdrop.remove(), 250);
+        this.activeDialog = null;
+        resolve(result);
+      };
+
+      this.activeDialog = {
+        element: backdrop,
+        onConfirm: () => cleanup(currentBrowsePath),
+        onCancel: () => cleanup(null)
+      };
+
+      rootBtn.addEventListener('click', () => loadFolder(''));
+      upBtn.addEventListener('click', () => {
+        if (!currentBrowsePath) return;
+        const normalized = currentBrowsePath.replace(/[/\\]+$/, '');
+        const lastSep = Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\'));
+        if (lastSep <= 0) {
+          loadFolder('');
+        } else {
+          loadFolder(normalized.slice(0, lastSep));
+        }
+      });
+
+      confirmBtn.addEventListener('click', () => cleanup(currentBrowsePath));
+      cancelBtns.forEach(btn => btn.addEventListener('click', () => cleanup(null)));
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) cleanup(null);
+      });
+
+      document.addEventListener('keydown', this.keyHandler);
+      loadFolder(currentBrowsePath);
+    });
+  }
+
   handleKeyDown(e) {
     if (!this.activeDialog) return;
     if (e.key === 'Escape') {

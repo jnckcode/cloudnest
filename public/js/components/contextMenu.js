@@ -36,15 +36,15 @@ class ContextMenu {
     const menuWidth = this.menu.offsetWidth || 180;
     const menuHeight = this.menu.offsetHeight || 220;
 
-    let posX = event.pageX;
-    let posY = event.pageY;
+    let posX = event.pageX || 0;
+    let posY = event.pageY || 0;
 
-    // Adjust position if overflowing viewport boundaries
+    // Clamp to viewport boundaries (including left/top edges on narrow mobile screens)
     if (posX + menuWidth > window.innerWidth) {
-      posX = window.innerWidth - menuWidth - 10;
+      posX = Math.max(10, window.innerWidth - menuWidth - 10);
     }
     if (posY + menuHeight > window.innerHeight) {
-      posY = window.innerHeight - menuHeight - 10;
+      posY = Math.max(10, window.innerHeight - menuHeight - 10);
     }
 
     this.menu.style.left = `${posX}px`;
@@ -52,6 +52,7 @@ class ContextMenu {
   }
 
   hide() {
+    if (!this.activeItem && this.menu.classList.contains('hidden')) return;
     this.menu.classList.add('hidden');
     this.activeItem = null;
   }

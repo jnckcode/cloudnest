@@ -18,6 +18,72 @@ class FileGrid {
     this.onOpen = options.onOpen || (() => {});
     this.onSelect = options.onSelect || (() => {});
     this.onContextMenu = options.onContextMenu || (() => {});
+
+    this.initDelegatedEvents();
+  }
+
+  initDelegatedEvents() {
+    const getCardAndItem = (target) => {
+      const card = target.closest('.file-card');
+      if (!card || !this.container.contains(card)) return null;
+      const idx = parseInt(card.getAttribute('data-index'), 10);
+      const item = this.items[idx];
+      return item ? { card, item } : null;
+    };
+
+    this.container.addEventListener('click', (e) => {
+      const match = getCardAndItem(e.target);
+      if (!match) return;
+      e.stopPropagation();
+
+      if (e.target.closest('.file-card-more-btn')) {
+        e.preventDefault();
+        const rect = e.target.closest('.file-card-more-btn').getBoundingClientRect();
+        this.selectCard(match.card, match.item);
+        this.onContextMenu({ pageX: rect.left, pageY: rect.bottom + 4 }, match.item);
+        return;
+      }
+
+      this.selectCard(match.card, match.item);
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+        this.onOpen(match.item);
+      }
+    });
+
+    this.container.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.file-card-more-btn')) return;
+      const match = getCardAndItem(e.target);
+      if (!match) return;
+      e.stopPropagation();
+      this.onOpen(match.item);
+    });
+
+    this.container.addEventListener('contextmenu', (e) => {
+      const match = getCardAndItem(e.target);
+      if (!match) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.selectCard(match.card, match.item);
+      this.onContextMenu(e, match.item);
+    });
+
+    this.container.addEventListener('keydown', (e) => {
+      const match = getCardAndItem(e.target);
+      if (!match) return;
+      if (e.key === 'Enter' && !e.target.closest('.file-card-more-btn')) {
+        e.preventDefault();
+        this.selectCard(match.card, match.item);
+        this.onOpen(match.item);
+      } else if (e.key === ' ' && !e.target.closest('.file-card-more-btn')) {
+        e.preventDefault();
+        this.selectCard(match.card, match.item);
+      } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        e.preventDefault();
+        const rect = match.card.getBoundingClientRect();
+        this.selectCard(match.card, match.item);
+        this.onContextMenu({ pageX: rect.left + rect.width / 2, pageY: rect.top + rect.height / 2 }, match.item);
+      }
+    });
   }
 
   setViewMode(mode) {
@@ -57,6 +123,23 @@ class FileGrid {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   }
 
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  setEmptyState(title = 'This folder is empty', desc = 'Drag and drop files here or click "Upload Files" to begin') {
+    const titleEl = document.getElementById('empty-state-title');
+    const descEl = document.getElementById('empty-state-desc');
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.textContent = desc;
+  }
+
   render() {
     if (!this.items || this.items.length === 0) {
       this.container.innerHTML = '';
@@ -67,53 +150,42 @@ class FileGrid {
     this.emptyState.classList.add('hidden');
 
     if (this.viewMode === 'grid') {
-      this.container.innerHTML = this.items.map(item => `
-        <div class="file-card" data-path="${encodeURIComponent(item.path)}">
-          <div class="file-icon-wrapper">
+      this.container.innerHTML = this.items.map((item, index) => {
+        const safeName = this.escapeHtml(item.name);
+        const typeLabel = item.isDirectory ? 'Folder' : this.formatBytes(item.size);
+        return `
+        <div class="file-card" tabindex="0" role="button" aria-label="${safeName}, ${typeLabel}" data-index="${index}" data-path="${encodeURIComponent(item.path)}">
+          <button type="button" class="file-card-more-btn" aria-label="More actions for ${safeName}" title="More actions">
+            <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+          </button>
+          <div class="file-icon-wrapper" aria-hidden="true">
             <i class="${this.getFileIconClass(item)}"></i>
           </div>
-          <div class="file-name" title="${item.name}">${item.name}</div>
-          <div class="file-meta">${item.isDirectory ? 'Folder' : this.formatBytes(item.size)}</div>
+          <div class="file-name" title="${safeName}">${safeName}</div>
+          <div class="file-meta">${typeLabel}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     } else {
-      this.container.innerHTML = this.items.map(item => `
-        <div class="file-card" data-path="${encodeURIComponent(item.path)}">
+      this.container.innerHTML = this.items.map((item, index) => {
+        const safeName = this.escapeHtml(item.name);
+        const typeLabel = item.isDirectory ? 'Folder' : this.formatBytes(item.size);
+        return `
+        <div class="file-card" tabindex="0" role="button" aria-label="${safeName}, ${typeLabel}" data-index="${index}" data-path="${encodeURIComponent(item.path)}">
           <div class="file-info-group">
-            <div class="file-icon-wrapper">
+            <div class="file-icon-wrapper" aria-hidden="true">
               <i class="${this.getFileIconClass(item)}"></i>
             </div>
-            <div class="file-name" title="${item.name}">${item.name}</div>
+            <div class="file-name" title="${safeName}">${safeName}</div>
           </div>
-          <div class="file-meta">${item.isDirectory ? 'Folder' : this.formatBytes(item.size)}</div>
+          <div class="file-meta">${typeLabel}</div>
+          <button type="button" class="file-card-more-btn" aria-label="More actions for ${safeName}" title="More actions">
+            <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+          </button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
-
-    // Attach listeners
-    this.container.querySelectorAll('.file-card').forEach((card, index) => {
-      const item = this.items[index];
-
-      // Single click selection
-      card.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.selectCard(card, item);
-      });
-
-      // Double click open/preview
-      card.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        this.onOpen(item);
-      });
-
-      // Right click context menu
-      card.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        this.selectCard(card, item);
-        this.onContextMenu(e, item);
-      });
-    });
   }
 
   selectCard(cardElement, item) {

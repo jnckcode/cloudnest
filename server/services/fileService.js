@@ -128,38 +128,105 @@ class FileService {
   }
 
   /**
-   * Move file or folder
+   * Move file or folder (supports cross-device moves via copy+unlink fallback)
    */
   async moveItem(sourcePath, destinationDir) {
     const safeSource = validateAndResolvePath(sourcePath);
     const safeDestDir = validateAndResolvePath(destinationDir);
 
+    const destStats = await fsp.stat(safeDestDir);
+    if (!destStats.isDirectory()) {
+      const error = new Error('Destination path is not a directory');
+      error.status = 400;
+      throw error;
+    }
+
     const fileName = path.basename(safeSource);
     const targetPath = path.join(safeDestDir, fileName);
     validateAndResolvePath(targetPath);
 
-    await fsp.rename(safeSource, targetPath);
+    if (targetPath === safeSource) {
+      const error = new Error('Source and destination are the same folder');
+      error.status = 400;
+      throw error;
+    }
+
+    if (targetPath.startsWith(safeSource + path.sep)) {
+      const error = new Error('Cannot move a folder into itself');
+      error.status = 400;
+      throw error;
+    }
+
+    if (fs.existsSync(targetPath)) {
+      const error = new Error(`"${fileName}" already exists in the destination folder`);
+      error.status = 409;
+      throw error;
+    }
+
+    try {
+      await fsp.rename(safeSource, targetPath);
+    } catch (err) {
+      if (err.code === 'EXDEV') {
+        const srcStats = await fsp.stat(safeSource);
+        if (srcStats.isDirectory()) {
+          await fsp.cp(safeSource, targetPath, { recursive: true });
+          await fsp.rm(safeSource, { recursive: true, force: true });
+        } else {
+          await fsp.copyFile(safeSource, targetPath);
+          await fsp.unlink(safeSource);
+        }
+      } else {
+        throw err;
+      }
+    }
+
     return { sourcePath: safeSource, targetPath };
   }
 
   /**
-   * Copy file or folder recursively
+   * Copy file or folder recursively (auto-renames if target already exists)
    */
   async copyItem(sourcePath, destinationDir) {
     const safeSource = validateAndResolvePath(sourcePath);
     const safeDestDir = validateAndResolvePath(destinationDir);
 
-    const fileName = path.basename(safeSource);
-    const targetPath = path.join(safeDestDir, fileName);
+    const destStats = await fsp.stat(safeDestDir);
+    if (!destStats.isDirectory()) {
+      const error = new Error('Destination path is not a directory');
+      error.status = 400;
+      throw error;
+    }
+
+    const srcStats = await fsp.stat(safeSource);
+    const originalName = path.basename(safeSource);
+    let targetPath = path.join(safeDestDir, originalName);
     validateAndResolvePath(targetPath);
 
-    const stats = await fsp.stat(safeSource);
-    if (stats.isDirectory()) {
+    if (targetPath.startsWith(safeSource + path.sep)) {
+      const error = new Error('Cannot copy a folder into itself');
+      error.status = 400;
+      throw error;
+    }
+
+    // Auto-generate non-colliding name when copying into same folder or existing target
+    if (fs.existsSync(targetPath)) {
+      const ext = srcStats.isDirectory() ? '' : path.extname(originalName);
+      const base = srcStats.isDirectory() ? originalName : path.basename(originalName, ext);
+      let counter = 1;
+      while (fs.existsSync(targetPath)) {
+        const suffix = counter === 1 ? ' (copy)' : ` (copy ${counter})`;
+        targetPath = path.join(safeDestDir, `${base}${suffix}${ext}`);
+        counter++;
+      }
+      validateAndResolvePath(targetPath);
+    }
+
+    if (srcStats.isDirectory()) {
       await fsp.cp(safeSource, targetPath, { recursive: true });
     } else {
       await fsp.copyFile(safeSource, targetPath);
     }
-    return { sourcePath: safeSource, targetPath };
+    return { sourcePath: safeSource, targetPath, name: path.basename(targetPath) };
   }
 
   /**

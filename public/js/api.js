@@ -39,19 +39,30 @@ class CloudNestAPI {
       options.body = JSON.stringify(options.body);
     }
 
-    const response = await fetch(url, { ...options, headers });
+    let response;
+    try {
+      response = await fetch(url, { ...options, headers });
+    } catch (networkErr) {
+      const err = new Error('Network error — unable to reach CloudNest server. Check your connection and try again.');
+      err.status = 0;
+      throw err;
+    }
     
     if (!response.ok) {
       if (response.status === 401 && this.onUnauthorized && !endpoint.includes('/auth/login')) {
         this.onUnauthorized();
       }
 
-      let errorMsg = 'API Request Failed';
+      let errorMsg = response.status === 429
+        ? 'Too many requests. Please wait a moment before trying again.'
+        : 'API Request Failed';
       try {
         const errJson = await response.json();
         errorMsg = errJson.error || errorMsg;
       } catch (e) {
-        errorMsg = response.statusText;
+        if (response.status !== 429) {
+          errorMsg = response.statusText || errorMsg;
+        }
       }
       const err = new Error(errorMsg);
       err.status = response.status;

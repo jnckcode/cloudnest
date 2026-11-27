@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CloudNest - Personal Cloud Storage & File Manager</title>
   <meta name="description" content="Lightweight, secure, high-performance personal cloud storage web application optimized for Armbian server architecture.">
   <meta name="theme-color" content="#0f172a">
@@ -45,17 +45,6 @@
         </div>
         <button id="btn-close-sidebar" class="btn-icon mobile-only-inline" aria-label="Close Sidebar">
           <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="sidebar-actions">
-        <button id="btn-upload" class="btn btn-primary btn-block">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>Upload Files</span>
-        </button>
-        <button id="btn-new-folder" class="btn btn-secondary btn-block">
-          <i class="fa-solid fa-folder-plus"></i>
-          <span>New Folder</span>
         </button>
       </div>
 
@@ -116,26 +105,26 @@
         <div class="top-bar-controls">
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="search-input" placeholder="Search files & folders..." autocomplete="off">
-            <button id="search-clear" class="btn-icon hidden"><i class="fa-solid fa-xmark"></i></button>
+            <input type="text" id="search-input" placeholder="Search files & folders..." aria-label="Search files and folders" autocomplete="off">
+            <button id="search-clear" class="btn-icon hidden" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
           </div>
 
           <div class="view-toggles">
-            <button id="btn-view-grid" class="btn-icon active" title="Grid View">
+            <button id="btn-view-grid" class="btn-icon active" title="Grid View" aria-label="Grid View">
               <i class="fa-solid fa-border-all"></i>
             </button>
-            <button id="btn-view-list" class="btn-icon" title="List View">
+            <button id="btn-view-list" class="btn-icon" title="List View" aria-label="List View">
               <i class="fa-solid fa-list"></i>
             </button>
           </div>
 
-          <button id="btn-refresh" class="btn-icon" title="Refresh List">
+          <button id="btn-refresh" class="btn-icon" title="Refresh List" aria-label="Refresh List">
             <i class="fa-solid fa-arrows-rotate"></i>
           </button>
-          <button id="btn-open-settings" class="btn-icon" title="System Settings">
+          <button id="btn-open-settings" class="btn-icon" title="System Settings" aria-label="System Settings">
             <i class="fa-solid fa-gear"></i>
           </button>
-          <button id="btn-logout" class="btn-icon danger-icon" title="Logout Account">
+          <button id="btn-logout" class="btn-icon danger-icon" title="Logout Account" aria-label="Logout Account">
             <i class="fa-solid fa-right-from-bracket"></i>
           </button>
         </div>
@@ -161,16 +150,28 @@
         <!-- Empty State Placeholder -->
         <div id="empty-state" class="empty-state hidden">
           <div class="empty-icon"><i class="fa-solid fa-folder-open"></i></div>
-          <h3>This folder is empty</h3>
-          <p>Drag and drop files here or click "Upload Files" to begin</p>
+          <h2 id="empty-state-title">This folder is empty</h2>
+          <p id="empty-state-desc">Drag and drop files here or click "Upload Files" to begin</p>
         </div>
       </section>
 
       <!-- Status Bar -->
-      <footer id="status-bar" class="status-bar">
+      <footer id="status-bar" class="status-bar" role="status" aria-live="polite">
         <span id="status-item-count">0 items</span>
         <span id="status-selected-count" class="hidden">0 selected</span>
       </footer>
+
+      <!-- Sticky Floating Action Bar -->
+      <div id="floating-actions" class="floating-actions" aria-label="Quick Actions">
+        <button id="btn-new-folder" class="btn btn-secondary fab-btn" title="Create New Folder">
+          <i class="fa-solid fa-folder-plus" aria-hidden="true"></i>
+          <span>New Folder</span>
+        </button>
+        <button id="btn-upload" class="btn btn-primary fab-btn" title="Upload Files">
+          <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+          <span>Upload</span>
+        </button>
+      </div>
     </main>
   </div>
 
@@ -197,7 +198,7 @@
       <div class="modal-header">
         <div class="modal-title-group">
           <i id="preview-file-icon" class="fa-solid fa-file"></i>
-          <h3 id="preview-filename">File Preview</h3>
+          <h2 id="preview-filename">File Preview</h2>
         </div>
         <div class="modal-actions">
           <button id="btn-preview-download" class="btn-icon" title="Download File">
@@ -218,8 +219,8 @@
   <div id="properties-modal" class="modal-backdrop hidden">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-circle-info"></i> Item Properties</h3>
-        <button class="btn-icon close-modal"><i class="fa-solid fa-xmark"></i></button>
+        <h2><i class="fa-solid fa-circle-info"></i> Item Properties</h2>
+        <button class="btn-icon close-modal" aria-label="Close Properties"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <table class="properties-table">
@@ -241,8 +242,8 @@
   <div id="share-modal" class="modal-backdrop hidden">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-share-nodes"></i> Share Link Generated</h3>
-        <button class="btn-icon close-modal"><i class="fa-solid fa-xmark"></i></button>
+        <h2><i class="fa-solid fa-share-nodes"></i> Share Link Generated</h2>
+        <button class="btn-icon close-modal" aria-label="Close Share Modal"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <p>Anyone with this link can download or view this item:</p>
@@ -263,8 +264,8 @@
         <span id="upload-count-badge" class="badge">0</span>
       </div>
       <div class="drawer-actions">
-        <button id="btn-toggle-drawer" class="btn-icon"><i class="fa-solid fa-chevron-down"></i></button>
-        <button id="btn-close-drawer" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+        <button id="btn-toggle-drawer" class="btn-icon" aria-label="Toggle Upload Queue"><i class="fa-solid fa-chevron-down"></i></button>
+        <button id="btn-close-drawer" class="btn-icon" aria-label="Close Upload Queue"><i class="fa-solid fa-xmark"></i></button>
       </div>
     </div>
     <div id="upload-queue-list" class="upload-queue-list">
@@ -276,7 +277,7 @@
   <input type="file" id="hidden-file-input" multiple class="hidden">
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Login Screen Overlay -->
   <div id="login-screen" class="login-screen">
@@ -288,7 +289,7 @@
         <h1>CloudNest</h1>
         <p class="login-subtitle">Personal Cloud Storage</p>
       </div>
-      <form id="login-form" class="login-form" autocomplete="off">
+      <form id="login-form" class="login-form" autocomplete="off" novalidate>
         <div class="form-group">
           <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
           <input type="text" id="login-username" placeholder="Enter username" autocomplete="username" required>
@@ -313,8 +314,8 @@
   <div id="settings-modal" class="modal-backdrop hidden">
     <div class="modal-dialog settings-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-gear"></i> System Settings</h3>
-        <button class="btn-icon close-modal"><i class="fa-solid fa-xmark"></i></button>
+        <h2><i class="fa-solid fa-gear"></i> System Settings</h2>
+        <button class="btn-icon close-modal" aria-label="Close Settings"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <div class="settings-section">
@@ -353,11 +354,11 @@
   <div id="change-pw-modal" class="modal-backdrop hidden">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-key"></i> Change Password</h3>
-        <button class="btn-icon close-modal"><i class="fa-solid fa-xmark"></i></button>
+        <h2><i class="fa-solid fa-key"></i> Change Password</h2>
+        <button class="btn-icon close-modal" aria-label="Close Change Password"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
-        <form id="change-pw-form" class="login-form" autocomplete="off">
+        <form id="change-pw-form" class="login-form" autocomplete="off" novalidate>
           <div class="form-group">
             <label for="pw-current">Current Password</label>
             <input type="password" id="pw-current" placeholder="Enter current password" required>
@@ -381,13 +382,13 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/api.js"></script>
-  <script src="js/components/modalDialog.js"></script>
-  <script src="js/components/storageSidebar.js"></script>
-  <script src="js/components/fileGrid.js"></script>
-  <script src="js/components/contextMenu.js"></script>
-  <script src="js/components/previewModal.js"></script>
-  <script src="js/components/uploadManager.js"></script>
-  <script src="js/app.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/components/modalDialog.js"></script>
+  <script defer src="js/components/storageSidebar.js"></script>
+  <script defer src="js/components/fileGrid.js"></script>
+  <script defer src="js/components/contextMenu.js"></script>
+  <script defer src="js/components/previewModal.js"></script>
+  <script defer src="js/components/uploadManager.js"></script>
+  <script defer src="js/app.js"></script>
 </body>
 </html>

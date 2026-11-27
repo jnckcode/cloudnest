@@ -89,6 +89,15 @@ class UploadManager {
     }
   }
 
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   updateDrawerUI() {
     const total = this.queue.length;
     const completed = this.queue.filter(q => q.status === 'completed').length;
@@ -97,8 +106,8 @@ class UploadManager {
     this.queueList.innerHTML = this.queue.map(item => `
       <div class="upload-item-card" id="${item.id}">
         <div class="upload-item-header">
-          <span style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;">${item.file.name}</span>
-          <span class="upload-status-text">${item.status === 'completed' ? '✔ Done' : item.progress + '%'}</span>
+          <span title="${this.escapeHtml(item.file.name)}" style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;">${this.escapeHtml(item.file.name)}</span>
+          <span class="upload-status-text">${item.status === 'completed' ? '✔ Done' : (item.status === 'error' ? 'Failed' : item.progress + '%')}</span>
         </div>
         <div class="progress-bar-track">
           <div class="progress-bar-fill" style="width: ${item.progress}%"></div>
