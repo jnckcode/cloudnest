@@ -7,52 +7,56 @@
 */
 
 :root {
-  /* Color Palette Tokens */
-  --bg-dark: #090d16;
-  --bg-surface: #0f172a;
-  --bg-card: rgba(30, 41, 59, 0.7);
-  --bg-card-hover: rgba(51, 65, 85, 0.8);
-  --bg-glass: rgba(15, 23, 42, 0.75);
-  
+  /* Nordic Studio Darkroom — Matte Charcoal & Sage-Teal Palette */
+  --bg-dark: #17181c;
+  --bg-surface: #1b1d22;
+  --bg-card: #1f2127;
+  --bg-card-hover: #262932;
+  --bg-elevated: #22252c;
+  --bg-glass: rgba(25, 27, 32, 0.94);
+
   --border-color: rgba(255, 255, 255, 0.08);
-  --border-color-hover: rgba(99, 102, 241, 0.4);
-  
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
-  --primary-glow: rgba(99, 102, 241, 0.25);
-  
-  --accent-cyan: #06b6d4;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-rose: #f43f5e;
-  
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #8b9cb6;
+  --border-color-hover: rgba(59, 168, 143, 0.45);
+
+  --primary: #3ba88f;
+  --primary-hover: #2f8f79;
+  --primary-ink: #0b1613;
+  --primary-text: #7ee0c9;
+  --primary-tint: rgba(59, 168, 143, 0.14);
+  --primary-glow: rgba(59, 168, 143, 0.25);
+
+  --accent-cyan: #56b6c2;
+  --accent-emerald: #4ead7a;
+  --accent-amber: #d8a657;
+  --accent-rose: #d9646d;
+
+  --text-main: #eceef2;
+  --text-muted: #a2a8b5;
+  --text-dim: #8b92a1;
 
   /* Semantic File-Type & Code Tokens */
   --icon-folder: var(--accent-amber);
-  --icon-image: var(--accent-cyan);
-  --icon-video: #ec4899;
+  --icon-image: var(--primary);
+  --icon-video: #d17aa6;
   --icon-audio: var(--accent-emerald);
-  --icon-code: #a78bfa;
-  --icon-pdf: #f87171;
-  --icon-text: #60a5fa;
-  --code-bg: #050811;
-  --code-text: #a7f3d0;
-  
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Outfit', sans-serif;
+  --icon-code: #8f9cf0;
+  --icon-pdf: var(--accent-rose);
+  --icon-text: #7aa2f7;
+  --code-bg: #121317;
+  --code-text: #bfe3d5;
+
+  --font-sans: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  
+
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 16px 32px -8px rgba(0, 0, 0, 0.5);
-  --glass-blur: blur(16px);
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 16px 36px -8px rgba(0, 0, 0, 0.48);
+  --glass-blur: blur(10px);
 }
 
 /* CSS Reset & Base Styles */
@@ -75,19 +79,18 @@ body {
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.35);
+  background: rgba(59, 168, 143, 0.3);
   color: var(--text-main);
 }
 
 /* App Layout Grid */
 .app-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 248px 1fr;
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
-              radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.05) 0%, transparent 40%);
+  background: var(--bg-dark);
 }
 
 /* Sidebar Styling */
@@ -109,21 +112,21 @@ body {
 }
 
 .brand-logo {
-  width: 42px;
-  height: 42px;
-  background: linear-gradient(135deg, var(--primary), var(--accent-cyan));
+  width: 38px;
+  height: 38px;
+  background: var(--primary);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
-  color: #fff;
-  box-shadow: 0 4px 12px var(--primary-glow);
+  font-size: 1.1rem;
+  color: var(--primary-ink);
+  flex-shrink: 0;
 }
 
 .brand-title h1 {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-main);
@@ -134,9 +137,9 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 2px 6px;
-  background: rgba(99, 102, 241, 0.16);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: var(--primary-tint);
+  color: var(--primary-text);
+  border: 1px solid rgba(59, 168, 143, 0.3);
   border-radius: var(--radius-sm);
   font-weight: 600;
 }
@@ -167,38 +170,39 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #5558e8, var(--primary-hover));
-  color: #fff;
-  box-shadow: 0 4px 14px var(--primary-glow);
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
+  background: var(--primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-elevated);
   color: var(--text-main);
   border-color: var(--border-color);
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--bg-card-hover);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, var(--accent-rose), #e11d48);
-  color: #fff;
-  border-color: rgba(244, 63, 94, 0.4);
-  box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);
+  background: var(--accent-rose);
+  color: #1c080a;
+  font-weight: 700;
+  border-color: rgba(217, 100, 109, 0.45);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-danger:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.55);
-  background: linear-gradient(135deg, #fb7185, #e11d48);
+  background: #e27880;
 }
 
 .btn-icon {
@@ -268,10 +272,10 @@ body {
 }
 
 .nav-item.active {
-  background: rgba(99, 102, 241, 0.14);
-  color: #a5b4fc;
+  background: var(--primary-tint);
+  color: var(--primary-text);
   font-weight: 600;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(59, 168, 143, 0.3);
 }
 
 /* Main Content Area */
@@ -370,6 +374,70 @@ body {
 }
 
 /* Viewport Area */
+/* Contextual Selection Action Bar */
+.selection-bar {
+  position: fixed;
+  bottom: 2.85rem;
+  left: 268px;
+  z-index: 290;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-width: calc(100vw - 560px);
+}
+
+.selection-bar-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary-text);
+  padding: 0 0.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.selection-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sel-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sel-action-btn:hover,
+.sel-action-btn:focus-visible {
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  border-color: var(--border-color);
+  outline: none;
+}
+
+.sel-action-btn.danger:hover,
+.sel-action-btn.danger:focus-visible {
+  background: rgba(217, 100, 109, 0.14);
+  color: var(--accent-rose);
+  border-color: rgba(217, 100, 109, 0.35);
+}
+
 /* Sticky Floating Action Bar */
 .floating-actions {
   position: fixed;
@@ -378,14 +446,12 @@ body {
   z-index: 300;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.45rem;
-  background: rgba(15, 23, 42, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 0.55rem;
+  padding: 0.4rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-lg);
 }
 
 .fab-btn {
@@ -429,7 +495,6 @@ body {
 
 .status-dot.online {
   background: var(--accent-emerald);
-  box-shadow: 0 0 8px var(--accent-emerald);
 }
 
 /* Mobile Visibility Utilities */
@@ -578,6 +643,10 @@ body {
   .floating-actions {
     bottom: calc(2.75rem + env(safe-area-inset-bottom));
     right: 0.85rem;
+  }
+
+  .selection-bar {
+    display: none !important;
   }
 }
 

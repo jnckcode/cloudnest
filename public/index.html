@@ -12,12 +12,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CloudNest - Personal Cloud Storage & File Manager</title>
   <meta name="description" content="Lightweight, secure, high-performance personal cloud storage web application optimized for Armbian server architecture.">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#17181c">
   
-  <!-- Google Fonts: Inter & Outfit -->
+  <!-- Google Fonts: Onest & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -49,22 +49,14 @@
       </div>
 
       <!-- Navigation Menu -->
-      <nav class="sidebar-nav">
-        <div class="nav-section-title">Navigation</div>
-        <a href="#" class="nav-item active" data-view="all">
-          <i class="fa-solid fa-hard-drive"></i>
+      <nav class="sidebar-nav" aria-label="Primary">
+        <div class="nav-section-title">Workspace</div>
+        <a href="#" id="nav-all-storage" class="nav-item active" data-view="all">
+          <i class="fa-solid fa-hard-drive" aria-hidden="true"></i>
           <span>All Storage</span>
         </a>
-        <a href="#" class="nav-item" data-view="recent">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>Recent Files</span>
-        </a>
-        <a href="#" class="nav-item" data-view="shared">
-          <i class="fa-solid fa-share-nodes"></i>
-          <span>Shared Links</span>
-        </a>
         <a href="#" id="nav-cleaner" class="nav-item" data-view="cleaner">
-          <i class="fa-solid fa-broom"></i>
+          <i class="fa-solid fa-broom" aria-hidden="true"></i>
           <span>Storage Cleaner</span>
         </a>
       </nav>
@@ -167,6 +159,21 @@
         <span id="status-item-count">0 items</span>
         <span id="status-selected-count" class="hidden">0 selected</span>
       </footer>
+
+      <!-- Contextual Selection Action Bar -->
+      <div id="selection-bar" class="selection-bar hidden" role="toolbar" aria-label="Selected item actions">
+        <span id="selection-bar-name" class="selection-bar-name"></span>
+        <div class="selection-bar-actions">
+          <button type="button" class="sel-action-btn" data-sel-action="open" title="Open / Preview"><i class="fa-solid fa-eye"></i><span>Open</span></button>
+          <button type="button" class="sel-action-btn" data-sel-action="download" title="Download"><i class="fa-solid fa-download"></i><span>Download</span></button>
+          <button type="button" class="sel-action-btn" data-sel-action="rename" title="Rename"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="sel-action-btn" data-sel-action="move" title="Move"><i class="fa-solid fa-file-export"></i></button>
+          <button type="button" class="sel-action-btn" data-sel-action="copy" title="Copy"><i class="fa-solid fa-copy"></i></button>
+          <button type="button" class="sel-action-btn" data-sel-action="share" title="Share Link"><i class="fa-solid fa-share-nodes"></i></button>
+          <button type="button" class="sel-action-btn danger" data-sel-action="delete" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+          <button type="button" id="btn-clear-selection" class="sel-action-btn" title="Clear selection" aria-label="Clear selection"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
 
       <!-- Sticky Floating Action Bar -->
       <div id="floating-actions" class="floating-actions" aria-label="Quick Actions">
@@ -290,11 +297,15 @@
   <div id="login-screen" class="login-screen">
     <div class="login-card">
       <div class="login-brand">
-        <div class="brand-logo login-logo">
-          <i class="fa-solid fa-cloud-bolt"></i>
+        <div class="login-brand-row">
+          <div class="brand-logo login-logo">
+            <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+          </div>
+          <div class="login-brand-text">
+            <h1>CloudNest</h1>
+            <p class="login-subtitle">Personal Cloud Storage</p>
+          </div>
         </div>
-        <h1>CloudNest</h1>
-        <p class="login-subtitle">Personal Cloud Storage</p>
       </div>
       <form id="login-form" class="login-form" autocomplete="off" novalidate>
         <div class="form-group">

@@ -223,12 +223,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const selected = fileGrid.selectedItem;
     const selectedEl = document.getElementById('status-selected-count');
+    const selectionBar = document.getElementById('selection-bar');
+    const selectionBarName = document.getElementById('selection-bar-name');
+
     if (selected) {
       selectedEl.textContent = `1 selected (${selected.name})`;
       selectedEl.classList.remove('hidden');
+      if (selectionBar && selectionBarName) {
+        selectionBarName.textContent = selected.name;
+        selectionBar.classList.remove('hidden');
+      }
     } else {
       selectedEl.classList.add('hidden');
+      if (selectionBar) {
+        selectionBar.classList.add('hidden');
+      }
     }
+  }
+
+  // Contextual Selection Bar Actions
+  document.querySelectorAll('.sel-action-btn[data-sel-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!fileGrid.selectedItem) return;
+      const action = btn.getAttribute('data-sel-action');
+      handleContextAction(action, fileGrid.selectedItem);
+    });
+  });
+
+  const btnClearSelection = document.getElementById('btn-clear-selection');
+  if (btnClearSelection) {
+    btnClearSelection.addEventListener('click', () => {
+      fileGrid.selectCard(null, null);
+    });
+  }
+
+  const navAllStorage = document.getElementById('nav-all-storage');
+  if (navAllStorage) {
+    navAllStorage.addEventListener('click', (e) => {
+      e.preventDefault();
+      loadDirectory('');
+    });
   }
 
   // --- Handle Right Click Actions ---
